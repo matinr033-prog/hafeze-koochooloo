@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>حافظه کوچولو</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: "Vazirmatn", Tahoma, Arial, sans-serif;
+  }
+  body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 28px 15px 60px;
+    background: linear-gradient(160deg, var(--season-c1, #dff3ea), var(--season-c2, #eef6f2) 60%);
+    transition: background 0.6s ease;
+  }
+
+  .header { text-align: center; margin-bottom: 14px; }
+  .header h1 { font-size: 22px; margin: 0 0 6px; color: #222; }
+  .season-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    padding: 4px 14px;
+    border-radius: 20px;
+    background: var(--season-accent, #2a7a4f);
+    color: #fff;
+    font-weight: bold;
+  }
+
+  .progress-wrap { width: 100%; max-width: 460px; margin: 14px 0 6px; }
+  .progress-track {
+    width: 100%; height: 8px; border-radius: 6px;
+    background: rgba(0,0,0,0.08); overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; border-radius: 6px;
+    background: var(--season-accent, #2a7a4f);
+    transition: width 0.4s ease;
+  }
+  .progress-label { font-size: 12px; color: #666; margin-top: 4px; text-align: center; }
+
+  .info-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    width: 100%; max-width: 460px; margin: 10px 0 20px;
+    font-size: 14px; color: #555;
+    background: rgba(255,255,255,0.6);
+    padding: 8px 14px; border-radius: 12px;
+    backdrop-filter: blur(2px);
+  }
+  .info-bar b { color: #222; }
+
+  button { font-family: inherit; border: none; cursor: pointer; }
+  #restart {
+    padding: 6px 14px; border-radius: 8px;
+    border: 1px solid #ccc; background: #fff;
+    font-size: 13px; color: #333;
+  }
+  #restart:hover { background: #f3f3f3; }
+  #mute-btn {
+    padding: 4px 10px; border-radius: 8px;
+    border: 1px solid #ccc; background: #fff;
+    font-size: 14px;
+  }
+  #mute-btn:hover { background: #f3f3f3; }
+  .stars { font-size: 20px; margin-top: 4px; letter-spacing: 3px; }
+
+  #board {
+    display: grid; gap: 9px; width: 100%;
+    perspective: 800px;
+  }
+
+  .card { aspect-ratio: 1; position: relative; cursor: pointer; }
+  .card-inner {
+    position: relative; width: 100%; height: 100%;
+    transition: transform 0.45s cubic-bezier(.4,.2,.2,1);
+    transform-style: preserve-3d;
+  }
+  .card.open .card-inner, .card.matched .card-inner { transform: rotateY(180deg); }
+  .card-face {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 10px; backface-visibility: hidden;
+    font-size: clamp(14px, 4vw, 26px);
+  }
+  .card-back {
+    background: linear-gradient(135deg, var(--season-accent, #2a7a4f), var(--season-accent2, #1d5c3a));
+    color: rgba(255,255,255,0.85);
+    font-size: clamp(12px, 3vw, 18px);
+  }
+  .card-front { background: #fff; border: 1px solid #eee; transform: rotateY(180deg); }
+  .card.matched .card-front { background: #eafaf1; border-color: #b8e6cc; }
+  .card:not(.open):not(.matched):hover .card-back { filter: brightness(1.08); }
+  .card.matched { cursor: default; }
+  .card.pop .card-inner { animation: pop 0.35s ease; }
+  @keyframes pop {
+    0% { transform: rotateY(180deg) scale(1); }
+    50% { transform: rotateY(180deg) scale(1.12); }
+    100% { transform: rotateY(180deg) scale(1); }
+  }
+  .card.shake .card-inner { animation: shake 0.4s ease; }
+  @keyframes shake {
+    0%, 100% { transform: rotateY(180deg) translateX(0); }
+    25% { transform: rotateY(180deg) translateX(-4px); }
+    75% { transform: rotateY(180deg) translateX(4px); }
+  }
+
+  #win {
+    text-align: center; margin-top: 18px; font-weight: bold;
+    color: #2a7a4f; display: none; font-size: 17px;
+    background: rgba(255,255,255,0.75);
+    padding: 10px 18px; border-radius: 12px;
+  }
+  #next-wrap { display: none; text-align: center; margin-top: 12px; }
+  #next-level {
+    padding: 9px 22px; border-radius: 10px;
+    background: var(--season-accent, #2a7a4f);
+    color: #fff; font-size: 14px; font-weight: bold;
+  }
+  #next-level:hover { filter: brightness(0.92); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🎮 حافظه کوچولو</h1>
+  <span class="season-tag"><span id="season-icon">🐾</span><span id="season-name">فصل حیوانات</span></span>
+</div>
+
+<div class="progress-wrap">
+  <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+  <div class="progress-label" id="progress-label">فصل ۱ از ۲۰ — مرحله ۱ از ۱۵</div>
+</div>
+
+<div class="info-bar">
+  <span>امتیاز: <b id="score">0</b></span>
+  <span>حرکت‌ها: <b id="moves">0</b></span>
+  <span>زمان: <b id="timer">00:00</b></span>
+  <button id="mute-btn" title="قطع/وصل صدا">🔊</button>
+  <button id="restart">🔄 شروع از اول</button>
+</div>
+
+<div id="board"></div>
+<p id="win"></p>
+<div id="next-wrap">
+  <button id="next-level">مرحله بعد ▶</button>
+</div>
+
+<script>
+(function(){
+  const LEVELS_PER_SEASON = 15;
+
+  const seasons = [
+    { name: 'فصل حیوانات',      icon: '🐾', accent: '#2a7a4f', accent2: '#1d5c3a', c1: '#dff3ea', c2: '#eef6f2',
+      pool: ['🐶','🐱','🦊','🐼','🐸','🦁','🐷','🐵','🐰','🐯','🐨','🐔','🐮','🐗','🦝'] },
+    { name: 'فصل میوه و سبزیجات', icon: '🍉', accent: '#d9722c', accent2: '#a8551c', c1: '#fdebd8', c2: '#fff5ea',
+      pool: ['🍎','🍌','🍇','🍓','🍍','🍒','🍑','🥝','🍋','🍈','🥭','🍐','🍊','🍏','🥑'] },
+    { name: 'فصل فضا',          icon: '🚀', accent: '#3a4fa0', accent2: '#26326b', c1: '#dde3f7', c2: '#eef0fb',
+      pool: ['🚀','🪐','🌙','⭐','☄️','🛰️','👽','🌍','🌟','🛸','🔭','🌠','🌌','🌞','🌚'] },
+    { name: 'فصل غذا',          icon: '🍕', accent: '#b5342f', accent2: '#812420', c1: '#f9dedb', c2: '#fdf0ee',
+      pool: ['🍕','🍔','🍟','🌭','🍩','🍪','🍰','🍫','🍿','🥐','🧀','🍦','🥪','🌮','🌯'] },
+    { name: 'فصل ورزش',         icon: '⚽', accent: '#256d3b', accent2: '#164626', c1: '#e1f2e4', c2: '#eef8ef',
+      pool: ['⚽','🏀','🏈','⚾','🎾','🏐','🏉','🎱','🏓','🏸','🥊','🥋','🎯','🏹','⛳'] },
+    { name: 'فصل وسایل نقلیه',  icon: '🚗', accent: '#455a8f', accent2: '#2e3d63', c1: '#e3e8f5', c2: '#eef1fa',
+      pool: ['🚗','🚕','🚙','🚌','🚎','🏎️','🚓','🚑','🚒','🚐','🚚','🚛','🚜','🛵','🚲'] },
+    { name: 'فصل طبیعت',        icon: '🌿', accent: '#3f7d3a', accent2: '#295727', c1: '#e4f2df', c2: '#f0f8ec',
+      pool: ['🌵','🌲','🌳','🌴','🌱','🌿','☘️','🍀','🎍','🎋','🍃','🍂','🍁','🌺','🌻'] },
+    { name: 'فصل آب و هوا',     icon: '⛅', accent: '#3d84a8', accent2: '#295b73', c1: '#e0eef4', c2: '#eef6f9',
+      pool: ['☀️','🌤️','⛅','🌥️','☁️','🌦️','🌧️','⛈️','🌩️','🌨️','❄️','💨','🌪️','🌫️','🌈'] },
+    { name: 'فصل موسیقی',       icon: '🎵', accent: '#7a4ea0', accent2: '#54366f', c1: '#ece2f5', c2: '#f5eefa',
+      pool: ['🎵','🎶','🎤','🎧','🎹','🥁','🎸','🎻','🎺','🎷','🪕','🪘','📯','🔔','📻'] },
+    { name: 'فصل اشکال رنگی',   icon: '🔴', accent: '#a03a5a', accent2: '#6f273e', c1: '#f6e2ea', c2: '#faeef3',
+      pool: ['🔴','🟠','🟡','🟢','🔵','🟣','🟤','⚫','⚪','🔺','🔻','🔶','🔷','🔸','🔹'] },
+    { name: 'فصل پرچم‌ها',      icon: '🏳️', accent: '#2f5f8f', accent2: '#1f405f', c1: '#dfe9f2', c2: '#eef4f9',
+      pool: ['🇮🇷','🇺🇸','🇬🇧','🇫🇷','🇩🇪','🇮🇹','🇪🇸','🇯🇵','🇨🇳','🇰🇷','🇧🇷','🇨🇦','🇦🇺','🇹🇷','🇳🇱'] },
+    { name: 'فصل احساسات',      icon: '😀', accent: '#c99a1f', accent2: '#8f6c13', c1: '#fbf1d8', c2: '#fdf8ec',
+      pool: ['😀','😁','😂','🤣','😃','😄','😅','😆','😉','😊','😍','😘','😜','🤔','😎'] },
+    { name: 'فصل حیوانات دریایی', icon: '🐳', accent: '#1f6f8f', accent2: '#144a5f', c1: '#dcf0f5', c2: '#edf8fa',
+      pool: ['🐳','🐋','🐬','🐟','🐠','🐡','🦈','🐙','🦑','🦀','🦞','🦐','🐚','🐢','🐧'] },
+    { name: 'فصل حشرات',        icon: '🐝', accent: '#8a8a2f', accent2: '#5f5f1f', c1: '#f2f2dc', c2: '#f9f9ee',
+      pool: ['🐝','🐛','🦋','🐌','🐞','🐜','🦗','🕷️','🕸️','🦟','🦂','🪰','🪱','🪲','🦠'] },
+    { name: 'فصل شیرینی‌ها',    icon: '🍰', accent: '#c04f7c', accent2: '#873356', c1: '#f9e3ec', c2: '#fdeef4',
+      pool: ['🍰','🎂','🧁','🍮','🍭','🍬','🍫','🍩','🍪','🥧','🍯','🍦','🍨','🍧','🥮'] },
+    { name: 'فصل نوشیدنی‌ها',   icon: '🥤', accent: '#3f8f6f', accent2: '#296049', c1: '#e0f2ea', c2: '#eef8f3',
+      pool: ['☕','🍵','🧃','🥤','🧋','🍺','🍻','🥂','🍷','🍸','🍹','🍶','🧉','🥛','🍼'] },
+    { name: 'فصل لوازم اداری',  icon: '📎', accent: '#5a6270', accent2: '#3c424c', c1: '#e6e8ea', c2: '#f1f2f3',
+      pool: ['📎','📌','📏','📐','✂️','🖊️','🖋️','✏️','📝','📋','📁','📂','🗂️','📅','📆'] },
+    { name: 'فصل زمستان',       icon: '❄️', accent: '#3f6f8f', accent2: '#2a4a60', c1: '#e0eef7', c2: '#eef6fb',
+      pool: ['🎄','🎅','🤶','🦌','⛄','❄️','🎁','🔔','🕯️','🧣','🧤','🧦','☃️','🛷','🎿'] },
+    { name: 'فصل هالووین',      icon: '🎃', accent: '#7a4a1f', accent2: '#523113', c1: '#f0e2d0', c2: '#f8f0e6',
+      pool: ['🎃','👻','🦇','🕷️','🕸️','💀','☠️','🧙‍♀️','🧛‍♂️','🧟‍♂️','🍬','🌙','⚰️','🕯️','🩸'] },
+    { name: 'فصل ابزار',        icon: '🔧', accent: '#5f5f5f', accent2: '#3d3d3d', c1: '#e8e8e8', c2: '#f2f2f2',
+      pool: ['🔧','🔨','🪛','🪚','🔩','⚙️','🧰','🪓','⛏️','🛠️','🧲','🔗','📡','🔌','🪝'] }
+  ];
+
+  const TOTAL_SEASONS = seasons.length;
+  const TOTAL_LEVELS = TOTAL_SEASONS * LEVELS_PER_SEASON;
+  const SAVE_KEY = 'memoryGameSaveV1';
+
+  let levelIndex = 0; // global 0-based index across all seasons
+  let cards = [], flipped = [], matched = [], moves = 0, seconds = 0, timerInt = null, locked = false;
+  let totalScore = 0;
+  let wrongSinceLastMatch = 0;
+  let muted = false;
+  let audioCtx = null;
+
+  function getAudioCtx(){
+    if(!audioCtx){
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    return audioCtx;
+  }
+
+  function playTone(freq, duration, type, delay){
+    if(muted) return;
+    try{
+      const ctx = getAudioCtx();
+      const startAt = ctx.currentTime + (delay || 0);
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type || 'sine';
+      osc.frequency.setValueAtTime(freq, startAt);
+      gain.gain.setValueAtTime(0.0001, startAt);
+      gain.gain.exponentialRampToValueAtTime(0.15, startAt + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(startAt);
+      osc.stop(startAt + duration + 0.02);
+    } catch(e){ /* audio not available */ }
+  }
+
+  function sndFlip(){ playTone(420, 0.08, 'sine'); }
+  function sndMatch(){ playTone(660, 0.12, 'triangle'); playTone(880, 0.14, 'triangle', 0.09); }
+  function sndMismatch(){ playTone(180, 0.18, 'sawtooth'); }
+  function sndLevelWin(){
+    [523, 659, 784, 1047].forEach((f, i) => playTone(f, 0.16, 'triangle', i * 0.11));
+  }
+  function sndGameWin(){
+    [523, 659, 784, 1047, 1319].forEach((f, i) => playTone(f, 0.2, 'triangle', i * 0.13));
+  }
+
+  function loadProgress(){
+    try{
+      const raw = localStorage.getItem(SAVE_KEY);
+      if(raw){
+        const data = JSON.parse(raw);
+        if(typeof data.levelIndex === 'number' && typeof data.totalScore === 'number'){
+          levelIndex = Math.min(Math.max(data.levelIndex, 0), TOTAL_LEVELS - 1);
+          totalScore = data.totalScore;
+        }
+      }
+    } catch(e){ /* ignore corrupted save */ }
+  }
+
+  function saveProgress(){
+    try{
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ levelIndex, totalScore }));
+    } catch(e){ /* storage unavailable */ }
+  }
+
+  function clearProgress(){
+    try{ localStorage.removeItem(SAVE_KEY); } catch(e){}
+  }
+
+  function seasonIdx(){ return Math.floor(levelIndex / LEVELS_PER_SEASON); }
+  function levelInSeason(){ return levelIndex % LEVELS_PER_SEASON; }
+  function currentSeason(){ return seasons[seasonIdx()]; }
+  function pairsForLevel(){ return Math.min(4 + levelInSeason(), 15); }
+
+  function fmtTime(s){
+    const m = Math.floor(s/60), sec = s%60;
+    return String(m).padStart(2,'0') + ':' + String(sec).padStart(2,'0');
+  }
+
+  function shuffle(arr){
+    for(let i=arr.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [arr[i],arr[j]] = [arr[j],arr[i]];
+    }
+    return arr;
+  }
+
+  function applySeasonTheme(){
+    const s = currentSeason();
+    document.documentElement.style.setProperty('--season-accent', s.accent);
+    document.documentElement.style.setProperty('--season-accent2', s.accent2);
+    document.documentElement.style.setProperty('--season-c1', s.c1);
+    document.documentElement.style.setProperty('--season-c2', s.c2);
+    document.getElementById('season-icon').textContent = s.icon;
+    document.getElementById('season-name').textContent = s.name;
+  }
+
+  function updateProgress(){
+    const pct = Math.round((levelIndex / TOTAL_LEVELS) * 100);
+    document.getElementById('progress-fill').style.width = pct + '%';
+    document.getElementById('progress-label').textContent =
+      'فصل ' + (seasonIdx() + 1) + ' از ' + TOTAL_SEASONS +
+      ' — مرحله ' + (levelInSeason() + 1) + ' از ' + LEVELS_PER_SEASON;
+  }
+
+  function startTimer(){
+    clearInterval(timerInt);
+    seconds = 0;
+    document.getElementById('timer').textContent = fmtTime(0);
+    timerInt = setInterval(()=>{
+      seconds++;
+      document.getElementById('timer').textContent = fmtTime(seconds);
+    }, 1000);
+  }
+
+  function render(){
+    const board = document.getElementById('board');
+    const totalCards = cards.length;
+    const cols = Math.max(4, Math.ceil(Math.sqrt(totalCards)));
+    board.style.gridTemplateColumns = 'repeat(' + cols + ', 1fr)';
+    board.style.maxWidth = Math.min(650, cols * 90) + 'px';
+    board.innerHTML = '';
+    cards.forEach((val, idx) => {
+      const isOpen = flipped.includes(idx);
+      const isMatched = matched.includes(idx);
+      const card = document.createElement('div');
+      card.className = 'card' + (isOpen ? ' open' : '') + (isMatched ? ' matched' : '');
+      card.innerHTML =
+        '<div class="card-inner">' +
+          '<div class="card-face card-back">?</div>' +
+          '<div class="card-face card-front">' + val + '</div>' +
+        '</div>';
+      if(!isOpen && !isMatched){
+        card.addEventListener('click', () => handleFlip(idx));
+      }
+      board.appendChild(card);
+    });
+  }
+
+  function handleFlip(idx){
+    if(locked || flipped.includes(idx) || matched.includes(idx)) return;
+    if(flipped.length === 0 && matched.length === 0 && moves === 0) startTimer();
+    sndFlip();
+    flipped.push(idx);
+    render();
+    if(flipped.length === 2){
+      moves++;
+      document.getElementById('moves').textContent = moves;
+      locked = true;
+      const [a,b] = flipped;
+      if(cards[a] === cards[b]){
+        matched.push(a,b);
+        flipped = [];
+        locked = false;
+        render();
+        markPop(a); markPop(b);
+        sndMatch();
+        const gain = Math.max(50 - wrongSinceLastMatch * 8, 10);
+        totalScore += gain;
+        wrongSinceLastMatch = 0;
+        document.getElementById('score').textContent = totalScore;
+        if(matched.length === cards.length){
+          onLevelComplete();
+        }
+      } else {
+        wrongSinceLastMatch++;
+        markShake(a); markShake(b);
+        sndMismatch();
+        setTimeout(()=>{
+          flipped = [];
+          locked = false;
+          render();
+        }, 750);
+      }
+    }
+  }
+
+  function markPop(idx){
+    const els = document.querySelectorAll('#board .card');
+    if(els[idx]){
+      els[idx].classList.add('pop');
+      setTimeout(()=>els[idx] && els[idx].classList.remove('pop'), 350);
+    }
+  }
+  function markShake(idx){
+    const els = document.querySelectorAll('#board .card');
+    if(els[idx]){
+      els[idx].classList.add('shake');
+      setTimeout(()=>els[idx] && els[idx].classList.remove('shake'), 400);
+    }
+  }
+
+  function onLevelComplete(){
+    clearInterval(timerInt);
+    const winEl = document.getElementById('win');
+    const nextWrap = document.getElementById('next-wrap');
+    const pairs = pairsForLevel();
+    let stars = 1;
+    if(moves <= pairs * 1.5) stars = 3;
+    else if(moves <= pairs * 2.5) stars = 2;
+    const starStr = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+
+    if(levelIndex < TOTAL_LEVELS - 1){
+      sndLevelWin();
+      winEl.innerHTML = 'مرحله تموم شد! 🎉 (' + moves + ' حرکت، ' + seconds + ' ثانیه)' +
+        '<div class="stars">' + starStr + '</div>';
+      nextWrap.style.display = 'block';
+    } else {
+      sndGameWin();
+      winEl.innerHTML = 'همه ۲۰ فصل و ۳۰۰ مرحله رو بردید! 🏆 (' + moves + ' حرکت، ' + seconds + ' ثانیه)' +
+        '<div class="stars">' + starStr + '</div>';
+      nextWrap.style.display = 'none';
+    }
+    winEl.style.display = 'block';
+    saveProgress();
+  }
+
+  function init(resetAll){
+    if(resetAll){
+      levelIndex = 0;
+      totalScore = 0;
+      clearProgress();
+    }
+    applySeasonTheme();
+    updateProgress();
+    const pairs = pairsForLevel();
+    const s = currentSeason();
+    const chosen = s.pool.slice(0, pairs);
+    cards = shuffle([...chosen, ...chosen]);
+    flipped = [];
+    matched = [];
+    moves = 0;
+    locked = false;
+    wrongSinceLastMatch = 0;
+    document.getElementById('moves').textContent = '0';
+    document.getElementById('score').textContent = totalScore;
+    document.getElementById('win').style.display = 'none';
+    document.getElementById('next-wrap').style.display = 'none';
+    clearInterval(timerInt);
+    document.getElementById('timer').textContent = '00:00';
+    render();
+  }
+
+  document.getElementById('restart').addEventListener('click', () => init(true));
+  document.getElementById('next-level').addEventListener('click', () => {
+    if(levelIndex < TOTAL_LEVELS - 1){
+      levelIndex++;
+      saveProgress();
+      init(false);
+    }
+  });
+  document.getElementById('mute-btn').addEventListener('click', (e) => {
+    muted = !muted;
+    e.target.textContent = muted ? '🔇' : '🔊';
+  });
+
+  loadProgress();
+  init(false);
+})();
+</script>
+
+</body>
+</html>
